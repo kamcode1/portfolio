@@ -263,3 +263,11 @@ img { max-width: 100%; }
   [data-reveal] { opacity: 1; transform: none; }
   .metric-bars b::after { width: calc(var(--w) * 2.4); }
 }
+
+/* Clickable credential badges on the portrait */
+a.chip { cursor: pointer; transition: border-color .25s, background .25s, box-shadow .25s; }
+a.chip strong { display: inline-flex; align-items: center; gap: .3rem; }
+a.chip .icon { width: .85em; height: .85em; color: var(--gold); transition: transform .25s var(--ease); }
+a.chip:hover { border-color: rgba(212, 176, 122, .55); background: rgba(26, 31, 38, .92); box-shadow: 0 20px 40px -20px rgba(0, 0, 0, .8), 0 0 0 4px rgba(212, 176, 122, .12); }
+a.chip:hover .icon { transform: translate(2px, -2px); }
+a.chip:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 16px; }

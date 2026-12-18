@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 
 const LINKEDIN = 'https://www.linkedin.com/in/kamnoahephrem';
 const GITHUB = 'https://github.com/kamcode1';
+const CFI_CERT = 'https://credentials.corporatefinanceinstitute.com/9a7a8fb7-1c8f-4276-b402-6459090e12f7';
 
 const nav = [
   ['work', 'Work'],
@@ -139,8 +140,8 @@ export default function App() {
             <div className="portrait-frame">
               <img src="/kam-ephrem-1000.jpg" srcSet="/kam-ephrem-600.jpg 600w, /kam-ephrem-1000.jpg 1000w" sizes="(max-width: 900px) 88vw, 440px" width="1000" height="1500" alt="Portrait of Kam Ephrem, smiling with arms crossed in a navy blazer" fetchPriority="high" />
             </div>
-            <figcaption className="chip chip-a"><strong>AWS</strong>Solutions Architect – Associate</figcaption>
-            <div className="chip chip-b" aria-hidden="true"><strong>FMVA</strong>Corporate Finance Institute</div>
+            <a className="chip chip-a" href="#cred-aws"><strong>AWS <Icon name="arrow" /></strong>Solutions Architect – Associate<span className="sr-only"> (see credentials)</span></a>
+            <a className="chip chip-b" href={CFI_CERT} target="_blank" rel="noopener noreferrer"><strong>FMVA <Icon name="arrow" /></strong>Corporate Finance Institute<span className="sr-only"> certificate (opens in a new tab)</span></a>
           </figure>
         </div>
         <div className="shell">
@@ -246,7 +247,7 @@ export default function App() {
             <h2>Certified across cloud and finance.</h2>
           </header>
           <div className="creds">
-            <article className="cred" data-reveal onMouseMove={spotlight}>
+            <article className="cred" id="cred-aws" data-reveal onMouseMove={spotlight}>
               <div className="cred-badge aws" aria-hidden="true">AWS</div>
               <div>
                 <p className="tag">Cloud architecture</p>
@@ -255,14 +256,14 @@ export default function App() {
                 <p>Designing resilient, cost-optimised architectures on AWS, applied directly to infrastructure and cost work.</p>
               </div>
             </article>
-            <article className="cred" data-reveal style={{ '--d': '100ms' }} onMouseMove={spotlight}>
+            <article className="cred" id="cred-fmva" data-reveal style={{ '--d': '100ms' }} onMouseMove={spotlight}>
               <div className="cred-badge fmva" aria-hidden="true">FMVA</div>
               <div>
                 <p className="tag">Finance &amp; analysis</p>
                 <h3>Financial Modeling &amp; Valuation Analyst</h3>
                 <p className="issuer">Corporate Finance Institute · Awarded July 2022</p>
                 <ul className="stack"><li>Budgeting &amp; forecasting</li><li>3-statement modelling</li><li>Excel dashboards</li><li>PowerPoint reporting</li></ul>
-                <a className="link-arrow" href="https://credentials.corporatefinanceinstitute.com/9a7a8fb7-1c8f-4276-b402-6459090e12f7" target="_blank" rel="noopener noreferrer">View CFI course certificate: Business Valuation Modeling Part II <Icon name="arrow" /><span className="sr-only"> (opens in a new tab)</span></a>
+                <a className="link-arrow" href={CFI_CERT} target="_blank" rel="noopener noreferrer">View CFI course certificate: Business Valuation Modeling Part II <Icon name="arrow" /><span className="sr-only"> (opens in a new tab)</span></a>
               </div>
             </article>
           </div>
