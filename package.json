@@ -16,8 +16,9 @@
   "scripts": {
     "dev": "node build.mjs --serve",
     "build": "node build.mjs",
-    "preview": "node build.mjs --serve",
-    "deploy": "npm run build && wrangler pages deploy dist --project-name kam-ephrem-portfolio --branch main"
+    "check": "node scripts/check.mjs",
+    "preview": "npm run build && wrangler pages dev dist",
+    "deploy": "npm run build && npm run check && wrangler pages deploy dist --project-name kam-ephrem-portfolio --branch main"
   },
   "dependencies": {
     "react": "19.1.1",

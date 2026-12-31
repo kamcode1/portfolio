@@ -6,12 +6,17 @@ Personal portfolio for Kam Ephrem, technology and operations leader based in Add
 
 ## Overview
 
-A single-page, responsive portfolio covering areas of expertise, selected work, background, and contact links. It is built with accessibility in mind: semantic landmarks, a skip link, visible focus states, keyboard-operable disclosure sections, and reduced-motion support.
+A single-page, responsive portfolio covering selected work, areas of expertise, background, credentials, and contact links.
+
+- **Prerendered.** The build renders the page to static HTML and inlines the CSS, so it paints without waiting for JavaScript, works with scripts disabled, and is readable by search engines and link previews. React then hydrates it to add the interactive touches (scroll reveals, count-up figures, the mobile menu).
+- **Self-contained.** Fonts are self-hosted; the page makes no third-party requests.
+- **Accessible.** Semantic landmarks, a skip link, visible focus states, AA colour contrast, a keyboard-operable mobile menu (Escape closes it), reduced-motion support, and a print stylesheet.
+- **Discoverable.** Open Graph and Twitter metadata, schema.org `ProfilePage`/`Person` structured data, `robots.txt`, and a sitemap.
 
 ## Tech stack
 
 - [React 19](https://react.dev/)
-- [esbuild](https://esbuild.github.io/) for bundling and the local dev server
+- [esbuild](https://esbuild.github.io/) for bundling, prerendering and the local dev server
 - Plain CSS (no framework)
 - Hosted on [Cloudflare Pages](https://pages.cloudflare.com/)
 
@@ -24,27 +29,34 @@ npm install
 npm run dev
 ```
 
-Open http://127.0.0.1:4173. The dev server rebuilds on file changes; stop it with `Ctrl+C`.
+Open http://127.0.0.1:4173. The dev server rebuilds and reloads the page on file changes; stop it with `Ctrl+C`.
 
 ## Scripts
 
 | Command           | Description                                   |
 | ----------------- | --------------------------------------------- |
-| `npm run dev`     | Start the local dev server with live rebuild  |
-| `npm run build`   | Produce the minified production site in `dist/` |
-| `npm run deploy`  | Build and deploy `dist/` to Cloudflare Pages  |
+| `npm run dev`     | Start the local dev server with live reload   |
+| `npm run build`   | Produce the prerendered, minified site in `dist/` |
+| `npm run check`   | Verify the built site (prerendered, no missing files, valid metadata) |
+| `npm run preview` | Build, then serve `dist/` the way Cloudflare Pages does, including `_headers` |
+| `npm run deploy`  | Build, check and deploy `dist/` to Cloudflare Pages |
 
 ## Project structure
 
 ```
 .
-├── index.html        # HTML shell and SEO / social metadata
-├── styles.css        # All site styles
-├── public/           # Static assets copied to dist/ (portrait, social image)
-├── build.mjs         # esbuild build and dev-server script
+├── index.html        # HTML shell: SEO, social and structured-data metadata
+├── styles.css        # All site styles (inlined into the page at build time)
+├── build.mjs         # Build: bundle, prerender to static HTML, dev server
+├── scripts/check.mjs # Post-build sanity checks
 ├── src/
-│   ├── main.jsx      # React entry point
-│   └── App.jsx       # Page content and components
+│   ├── main.jsx      # Browser entry point (hydrates the prerendered page)
+│   ├── App.jsx       # Page content and components
+│   └── fonts/        # Self-hosted fonts (Latin subsets)
+├── public/           # Static files copied to dist/ as they are
+│   ├── _headers      # Cloudflare Pages security and caching headers
+│   ├── 404.html      # Not-found page
+│   └── ...           # Portrait (AVIF + JPEG), social image, icons, robots.txt, sitemap
 ├── wrangler.jsonc    # Cloudflare Pages configuration
 └── .github/workflows # CI
 ```
@@ -61,8 +73,12 @@ This publishes to the `kam-ephrem-portfolio` Cloudflare Pages project. Pushes to
 
 ## Continuous integration
 
-GitHub Actions builds the site on every push and pull request to confirm it compiles.
+GitHub Actions builds the site and runs `npm run check` on every push to `main` and on every pull request.
 
 ## Content
 
 Project descriptions are based on public repository READMEs and professional profiles, and were not independently tested. Portfolio content, text, and branding are © Kam Ephrem; all rights reserved.
+
+The bundled fonts, [Inter](https://rsms.me/inter/) and [Instrument Serif](https://github.com/Instrument/instrument-serif), are licensed under the SIL Open Font License 1.1.
+
+If the site moves to a custom domain, update the URLs in `index.html`, `public/robots.txt` and `public/sitemap.xml`.

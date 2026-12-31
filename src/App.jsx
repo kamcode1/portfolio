@@ -36,23 +36,35 @@ const Icon = ({ name }) => {
   return <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
 };
 
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Scroll reveals are an enhancement: the prerendered page is fully visible, and
+// only content still below the fold when the script starts gets hidden and
+// faded in. If the script never runs, nothing stays hidden.
 function useReveal() {
   useEffect(() => {
-    const els = document.querySelectorAll('[data-reveal]');
-    if (!('IntersectionObserver' in window)) { els.forEach(el => el.classList.add('is-visible')); return; }
+    if (!('IntersectionObserver' in window) || reducedMotion()) return;
+    const els = [...document.querySelectorAll('[data-reveal]')];
+    const fold = window.innerHeight * 0.92;
+    els.forEach(el => { if (el.getBoundingClientRect().top < fold) el.classList.add('is-visible'); });
+    document.documentElement.classList.add('reveal-on');
     const io = new IntersectionObserver(entries => entries.forEach(e => {
       if (e.isIntersecting) { e.target.classList.add('is-visible'); io.unobserve(e.target); }
     }), { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
-    els.forEach(el => io.observe(el));
-    return () => io.disconnect();
+    els.filter(el => !el.classList.contains('is-visible')).forEach(el => io.observe(el));
+    return () => { io.disconnect(); document.documentElement.classList.remove('reveal-on'); };
   }, []);
 }
 
 function useActiveSection() {
   const [active, setActive] = useState('');
   useEffect(() => {
-    const sections = nav.map(([id]) => document.getElementById(id)).filter(Boolean);
-    const io = new IntersectionObserver(entries => entries.forEach(e => { if (e.isIntersecting) setActive(e.target.id); }), { rootMargin: '-45% 0px -50% 0px' });
+    if (!('IntersectionObserver' in window)) return;
+    // The hero is observed too, so the highlight clears when back at the top.
+    const sections = ['top', ...nav.map(([id]) => id)].map(id => document.getElementById(id)).filter(Boolean);
+    const io = new IntersectionObserver(entries => entries.forEach(e => {
+      if (e.isIntersecting) setActive(e.target.id === 'top' ? '' : e.target.id);
+    }), { rootMargin: '-45% 0px -50% 0px' });
     sections.forEach(s => io.observe(s));
     return () => io.disconnect();
   }, []);
@@ -64,8 +76,11 @@ function CountUp({ value, suffix }) {
   const [n, setN] = useState(value);
   useEffect(() => {
     const el = ref.current;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    // Only count up for numbers the visitor has not seen yet; resetting one
+    // that is already on screen would make it flicker.
+    if (reducedMotion() || !('IntersectionObserver' in window) || el.getBoundingClientRect().top < window.innerHeight) return;
     setN(0);
+    let frame;
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
       io.disconnect();
@@ -73,14 +88,14 @@ function CountUp({ value, suffix }) {
       const tick = t => {
         const p = Math.min((t - start) / 1400, 1);
         setN(Math.round(value * (1 - Math.pow(1 - p, 3))));
-        if (p < 1) requestAnimationFrame(tick);
+        if (p < 1) frame = requestAnimationFrame(tick);
       };
-      requestAnimationFrame(tick);
+      frame = requestAnimationFrame(tick);
     }, { threshold: 0.6 });
     io.observe(el);
-    return () => io.disconnect();
+    return () => { io.disconnect(); cancelAnimationFrame(frame); };
   }, [value]);
-  return <span ref={ref}>{n}<em>{suffix}</em></span>;
+  return <span ref={ref}><span className="sr-only">{value}{suffix}</span><span aria-hidden="true">{n}<em>{suffix}</em></span></span>;
 }
 
 const spotlight = e => {
@@ -93,6 +108,7 @@ function Header() {
   const active = useActiveSection();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const toggle = useRef(null);
   useEffect(() => {
     const onScroll = () => {
       setScrolled(window.scrollY > 24);
@@ -101,18 +117,34 @@ function Header() {
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); };
   }, []);
-  useEffect(() => { document.body.classList.toggle('menu-open', open); }, [open]);
+  // While the mobile menu is open: lock scrolling, keep focus out of the page
+  // behind it, close on Escape, and close if the layout switches to desktop.
+  useEffect(() => {
+    document.body.classList.toggle('menu-open', open);
+    const behind = [document.getElementById('main'), document.querySelector('.footer')].filter(Boolean);
+    behind.forEach(el => { el.inert = open; });
+    if (!open) return;
+    const onKey = e => { if (e.key === 'Escape') { setOpen(false); toggle.current?.focus(); } };
+    const desktop = window.matchMedia('(min-width: 901px)');
+    const onDesktop = e => { if (e.matches) setOpen(false); };
+    document.addEventListener('keydown', onKey);
+    desktop.addEventListener('change', onDesktop);
+    return () => { document.removeEventListener('keydown', onKey); desktop.removeEventListener('change', onDesktop); };
+  }, [open]);
+  const close = () => setOpen(false);
   return <header className={`site-header${scrolled ? ' is-scrolled' : ''}${open ? ' is-open' : ''}`}>
     <div className="progress" aria-hidden="true" />
     <div className="shell header-inner">
-      <a className="brand" href="#top" onClick={() => setOpen(false)}><span className="monogram">KE</span><span className="brand-name">Kam Ephrem</span></a>
+      <a className="brand" href="#top" onClick={close}><span className="monogram" aria-hidden="true">KE</span><span className="brand-name">Kam Ephrem</span></a>
+      <button className="menu-toggle" type="button" ref={toggle} aria-expanded={open} aria-controls="site-nav" onClick={() => setOpen(o => !o)}><Icon name={open ? 'close' : 'menu'} /><span className="sr-only">{open ? 'Close menu' : 'Open menu'}</span></button>
       <nav aria-label="Main navigation" id="site-nav">
-        {nav.map(([id, label]) => <a key={id} href={`#${id}`} className={active === id ? 'is-active' : ''} aria-current={active === id ? 'true' : undefined} onClick={() => setOpen(false)}>{label}</a>)}
+        {nav.map(([id, label]) => <a key={id} href={`#${id}`} className={active === id ? 'is-active' : ''} aria-current={active === id ? 'location' : undefined} onClick={close}>{label}</a>)}
+        <a className="btn btn-primary nav-cta" href={LINKEDIN} target="_blank" rel="noopener noreferrer" onClick={close}><Icon name="linkedin" />Message me on LinkedIn<span className="sr-only"> (opens in a new tab)</span></a>
       </nav>
       <a className="btn btn-small header-cta" href={LINKEDIN} target="_blank" rel="noopener noreferrer">Let&apos;s talk<span className="sr-only"> (opens LinkedIn in a new tab)</span></a>
-      <button className="menu-toggle" type="button" aria-expanded={open} aria-controls="site-nav" onClick={() => setOpen(o => !o)}><Icon name={open ? 'close' : 'menu'} /><span className="sr-only">{open ? 'Close menu' : 'Open menu'}</span></button>
     </div>
   </header>;
 }
@@ -127,31 +159,34 @@ export default function App() {
         <div className="hero-glow" aria-hidden="true" />
         <div className="shell hero-grid">
           <div className="hero-copy">
-            <p className="status" data-reveal><span className="dot" aria-hidden="true" />CTO at Ella Tech · DevOps at L-ift BV</p>
-            <h1 data-reveal style={{ '--d': '80ms' }}>Technology leadership that turns <em>infrastructure, teams and cost</em> into delivery.</h1>
-            <p className="lede" data-reveal style={{ '--d': '160ms' }}>I&apos;m Kam Ephrem, a CTO and technology leader. I connect people, cloud platforms and practical decisions so the work actually ships, and costs less to run.</p>
-            <div className="hero-actions" data-reveal style={{ '--d': '240ms' }}>
+            <p className="status rise"><span className="dot" aria-hidden="true" />CTO at Ella Tech · DevOps at L-ift BV</p>
+            <h1 className="rise" style={{ '--d': '80ms' }}>Technology leadership that turns <em>infrastructure, teams and cost</em> into delivery.</h1>
+            <p className="lede rise" style={{ '--d': '160ms' }}>I&apos;m Kam Ephrem, a CTO and technology leader. I connect people, cloud platforms and practical decisions so the work actually ships, and costs less to run.</p>
+            <div className="hero-actions rise" style={{ '--d': '240ms' }}>
               <a className="btn btn-primary" href="#work">View selected work <Icon name="arrow" /></a>
               <a className="btn btn-ghost" href="#contact">Get in touch</a>
             </div>
-            <p className="location" data-reveal style={{ '--d': '320ms' }}><Icon name="pin" />Based in Addis Ababa</p>
+            <p className="location rise" style={{ '--d': '320ms' }}><Icon name="pin" />Based in Addis Ababa</p>
           </div>
-          <figure className="portrait" data-reveal style={{ '--d': '200ms' }}>
+          <figure className="portrait rise" style={{ '--d': '200ms' }}>
             <div className="portrait-frame">
-              <img src="/kam-ephrem-1000.jpg" srcSet="/kam-ephrem-600.jpg 600w, /kam-ephrem-1000.jpg 1000w" sizes="(max-width: 900px) 88vw, 440px" width="1000" height="1500" alt="Portrait of Kam Ephrem, smiling with arms crossed in a navy blazer" fetchPriority="high" />
+              <picture>
+                <source type="image/avif" srcSet="/kam-ephrem-600.avif 600w, /kam-ephrem-800.avif 800w, /kam-ephrem-1000.avif 1000w" sizes="(max-width: 900px) min(88vw, 400px), 440px" />
+                <img src="/kam-ephrem-1000.jpg" srcSet="/kam-ephrem-600.jpg 600w, /kam-ephrem-800.jpg 800w, /kam-ephrem-1000.jpg 1000w" sizes="(max-width: 900px) min(88vw, 400px), 440px" width="1000" height="1500" alt="Portrait of Kam Ephrem, smiling with arms crossed in a navy blazer" fetchPriority="high" decoding="async" />
+              </picture>
             </div>
             <a className="chip chip-a" href="#cred-aws"><strong>AWS <Icon name="arrow" /></strong>Solutions Architect – Associate<span className="sr-only"> (see credentials)</span></a>
             <a className="chip chip-b" href={CFI_CERT} target="_blank" rel="noopener noreferrer"><strong>FMVA <Icon name="arrow" /></strong>Corporate Finance Institute<span className="sr-only"> certificate (opens in a new tab)</span></a>
           </figure>
         </div>
         <div className="shell">
-          <dl className="stats" data-reveal>
+          <dl className="stats rise" style={{ '--d': '400ms' }}>
             {stats.map(s => <div key={s.label}><dt>{s.label}<small>{s.note}</small></dt><dd><CountUp value={s.value} suffix={s.suffix} /></dd></div>)}
           </dl>
         </div>
       </section>
 
-      <div className="marquee" aria-label="Skills">
+      <div className="marquee" role="group" aria-label="Skills">
         <div className="marquee-track">
           {[0, 1].map(k => <ul key={k} aria-hidden={k === 1 ? 'true' : undefined}>{skills.map(s => <li key={s}>{s}</li>)}</ul>)}
         </div>
@@ -179,11 +214,11 @@ export default function App() {
               <div className="case-meta"><span className="tag">Cloud &amp; DevOps</span><span className="case-org">L-ift BV</span></div>
               <h3>Leaner, faster cloud operations</h3>
               <p>Right-sizing, pricing changes and automation made cloud operations cheaper and more reliable.</p>
-              <div className="metric-bars" aria-label="Results">
-                <div><span>Cloud cost</span><b style={{ '--w': '30%' }} /><strong>−30%+</strong></div>
-                <div><span>Deploy time</span><b style={{ '--w': '35%' }} /><strong>−35%</strong></div>
-                <div><span>Release freq.</span><b style={{ '--w': '20%' }} /><strong>+20%</strong></div>
-              </div>
+              <ul className="metric-bars" aria-label="Results at L-ift BV">
+                <li><span>Cloud cost</span><b style={{ '--w': '30%' }} /><strong>−30%+</strong></li>
+                <li><span>Deploy time</span><b style={{ '--w': '35%' }} /><strong>−35%</strong></li>
+                <li><span>Release freq.</span><b style={{ '--w': '20%' }} /><strong>+20%</strong></li>
+              </ul>
             </article>
             <article className="case" data-reveal style={{ '--d': '200ms' }} onMouseMove={spotlight}>
               <div className="case-meta"><span className="tag">Backend engineering</span><span className="case-org">ALX capstone</span></div>
@@ -270,27 +305,9 @@ export default function App() {
         </div>
       </section>
 
-      <section className="section" id="approach">
-        <div className="shell">
-          <header className="section-head" data-reveal>
-            <p className="kicker"><span>05</span>Approach</p>
-            <h2>Connecting the decisions to delivery.</h2>
-          </header>
-          <div className="principles">
-            {[
-              ['People & ownership', 'Recruitment, team coordination and direct work with leadership connect the work to the people responsible for it.'],
-              ['Platforms & delivery', 'Cloud infrastructure, monitoring and release automation support the applications and teams that depend on them.'],
-              ['Resources & decisions', 'Reviewing usage, subscriptions and costs keeps operational decisions tied to the resources they consume.'],
-            ].map(([title, text], i) => <article key={title} data-reveal style={{ '--d': `${i * 90}ms` }}>
-              <span className="num">0{i + 1}</span><h3>{title}</h3><p>{text}</p>
-            </article>)}
-          </div>
-        </div>
-      </section>
-
       <section className="contact" id="contact">
         <div className="shell contact-inner" data-reveal>
-          <p className="kicker"><span>06</span>Let&apos;s connect</p>
+          <p className="kicker"><span>05</span>Let&apos;s connect</p>
           <h2>Have a challenge in mind?<br /><em>Let&apos;s talk about it.</em></h2>
           <p>Open to conversations about technology leadership, cloud and DevOps, and operational challenges.</p>
           <div className="contact-actions">
@@ -302,8 +319,12 @@ export default function App() {
     </main>
     <footer className="footer">
       <div className="shell footer-inner">
-        <p>© {new Date().getFullYear()} Kam Ephrem · Technology &amp; Operations</p>
-        <a href="#top">Back to top ↑</a>
+        <p>© {__BUILD_YEAR__} Kam Ephrem · Technology &amp; Operations</p>
+        <ul>
+          <li><a href={LINKEDIN} target="_blank" rel="noopener noreferrer me">LinkedIn<span className="sr-only"> (opens in a new tab)</span></a></li>
+          <li><a href={GITHUB} target="_blank" rel="noopener noreferrer me">GitHub<span className="sr-only"> (opens in a new tab)</span></a></li>
+          <li><a href="#top">Back to top <span aria-hidden="true">↑</span></a></li>
+        </ul>
       </div>
     </footer>
   </>;
