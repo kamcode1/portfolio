@@ -189,6 +189,7 @@ img { max-width: 100%; }
 .cred-badge { width: 84px; height: 84px; border-radius: 22px; display: grid; place-items: center; font-weight: 700; letter-spacing: .04em; font-size: 1.05rem; border: 1px solid var(--line-2); }
 .cred-badge.aws { background: linear-gradient(145deg, #2a2216, #15120d); color: #ffb44c; }
 .cred-badge.fmva { background: linear-gradient(145deg, #13202c, #0c131a); color: #8cc4ff; font-size: .95rem; }
+.cred-badge.gcp { background: linear-gradient(145deg, #14241b, #0c1510); color: #7fd6a2; }
 .cred h3 { font-size: 1.3rem; letter-spacing: -.02em; font-weight: 600; margin: .4rem 0 .35rem; line-height: 1.25; }
 .issuer { color: var(--dim); font-size: .88rem; margin-bottom: 1rem; }
 .cred p:not(.tag):not(.issuer) { color: var(--muted); margin-bottom: 0; }

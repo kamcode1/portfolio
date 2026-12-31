@@ -3,7 +3,9 @@ import React, { useEffect, useRef, useState } from 'react';
 const LINKEDIN = 'https://www.linkedin.com/in/kamnoahephrem';
 const GITHUB = 'https://github.com/kamcode1';
 const AWS_CERT = 'https://www.credly.com/badges/453f8057-8b77-4d70-9bda-feb71c9cb16b';
-const CFI_CERT = 'https://credentials.corporatefinanceinstitute.com/9a7a8fb7-1c8f-4276-b402-6459090e12f7';
+const AWS_CCP_CERT = 'https://www.credly.com/badges/3bc6b5cb-7436-4f19-a1ab-a8e09e22930f';
+const GCP_BADGE = 'https://www.credly.com/badges/ec06c1f0-3f7f-4f99-b443-7207c91d4683';
+const CFI_CERT = 'https://credentials.corporatefinanceinstitute.com/74c272af-0529-4284-82d1-002370f0bb67';
 
 const nav = [
   ['work', 'Work'],
@@ -300,7 +302,27 @@ export default function App() {
                 <h3>Financial Modeling &amp; Valuation Analyst</h3>
                 <p className="issuer">Corporate Finance Institute · Awarded July 2022</p>
                 <ul className="stack"><li>Budgeting &amp; forecasting</li><li>3-statement modelling</li><li>Excel dashboards</li><li>PowerPoint reporting</li></ul>
-                <a className="link-arrow" href={CFI_CERT} target="_blank" rel="noopener noreferrer">View CFI course certificate: Business Valuation Modeling Part II <Icon name="arrow" /><span className="sr-only"> (opens in a new tab)</span></a>
+                <a className="link-arrow" href={CFI_CERT} target="_blank" rel="noopener noreferrer">Verify on CFI <Icon name="arrow" /><span className="sr-only"> (opens in a new tab)</span></a>
+              </div>
+            </article>
+            <article className="cred" id="cred-aws-ccp" data-reveal onMouseMove={spotlight}>
+              <div className="cred-badge aws" aria-hidden="true">AWS</div>
+              <div>
+                <p className="tag">Cloud foundations</p>
+                <h3>AWS Certified Cloud Practitioner</h3>
+                <p className="issuer">Amazon Web Services · Issued October 2023 · Active until October 2029</p>
+                <p>Foundational AWS knowledge: the core services and how they fit together when setting up AWS-based projects.</p>
+                <a className="link-arrow" href={AWS_CCP_CERT} target="_blank" rel="noopener noreferrer">Verify on Credly <Icon name="arrow" /><span className="sr-only"> (opens in a new tab)</span></a>
+              </div>
+            </article>
+            <article className="cred" id="cred-gcp" data-reveal style={{ '--d': '100ms' }} onMouseMove={spotlight}>
+              <div className="cred-badge gcp" aria-hidden="true">GCP</div>
+              <div>
+                <p className="tag">Google Cloud skill badge</p>
+                <h3>Implement Load Balancing on Compute Engine</h3>
+                <p className="issuer">Google Cloud · Issued October 2025</p>
+                <ul className="stack"><li>Compute Engine</li><li>Load balancing</li><li>GKE</li><li>Networking</li></ul>
+                <a className="link-arrow" href={GCP_BADGE} target="_blank" rel="noopener noreferrer">Verify on Credly <Icon name="arrow" /><span className="sr-only"> (opens in a new tab)</span></a>
               </div>
             </article>
           </div>
