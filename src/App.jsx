@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 
 const LINKEDIN = 'https://www.linkedin.com/in/kamnoahephrem';
 const GITHUB = 'https://github.com/kamcode1';
+const AWS_CERT = 'https://www.credly.com/badges/453f8057-8b77-4d70-9bda-feb71c9cb16b';
 const CFI_CERT = 'https://credentials.corporatefinanceinstitute.com/9a7a8fb7-1c8f-4276-b402-6459090e12f7';
 
 const nav = [
@@ -175,7 +176,7 @@ export default function App() {
                 <img src="/kam-ephrem-1000.jpg" srcSet="/kam-ephrem-600.jpg 600w, /kam-ephrem-800.jpg 800w, /kam-ephrem-1000.jpg 1000w" sizes="(max-width: 900px) min(88vw, 400px), 440px" width="1000" height="1500" alt="Portrait of Kam Ephrem, smiling with arms crossed in a navy blazer" fetchPriority="high" decoding="async" />
               </picture>
             </div>
-            <a className="chip chip-a" href="#cred-aws"><strong>AWS <Icon name="arrow" /></strong>Solutions Architect – Associate<span className="sr-only"> (see credentials)</span></a>
+            <a className="chip chip-a" href={AWS_CERT} target="_blank" rel="noopener noreferrer"><strong>AWS <Icon name="arrow" /></strong>Solutions Architect – Associate<span className="sr-only"> certificate (opens in a new tab)</span></a>
             <a className="chip chip-b" href={CFI_CERT} target="_blank" rel="noopener noreferrer"><strong>FMVA <Icon name="arrow" /></strong>Corporate Finance Institute<span className="sr-only"> certificate (opens in a new tab)</span></a>
           </figure>
         </div>
@@ -287,8 +288,9 @@ export default function App() {
               <div>
                 <p className="tag">Cloud architecture</p>
                 <h3>AWS Certified Solutions Architect – Associate</h3>
-                <p className="issuer">Amazon Web Services · Active until February 2027</p>
+                <p className="issuer">Amazon Web Services · Issued February 2024 · Active until February 2027</p>
                 <p>Designing resilient, cost-optimised architectures on AWS, applied directly to infrastructure and cost work.</p>
+                <a className="link-arrow" href={AWS_CERT} target="_blank" rel="noopener noreferrer">Verify on Credly <Icon name="arrow" /><span className="sr-only"> (opens in a new tab)</span></a>
               </div>
             </article>
             <article className="cred" id="cred-fmva" data-reveal style={{ '--d': '100ms' }} onMouseMove={spotlight}>
