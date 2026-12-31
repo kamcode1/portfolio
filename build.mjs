@@ -2,6 +2,7 @@
 // HTML (so it works without JavaScript and is readable by crawlers), and inlines
 // the CSS. `--serve` runs the same pipeline in watch mode with live reload.
 import { build, context } from 'esbuild';
+import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -59,6 +60,14 @@ async function writeHtml(metafile) {
     .replace('<!--app-html-->', () => markup)
     .replace('<script type="module" src="/src/main.jsx"></script>', () => `<script type="module" src="/${js}"></script>${reload}`);
   await writeFile('dist/index.html', html);
+
+  // The only inline script is the theme setter in <head>; allow exactly that
+  // script in the Content-Security-Policy by its hash.
+  const inline = template.match(/<script>([\s\S]*?)<\/script>/);
+  if (!inline) throw new Error('index.html has no inline theme script');
+  const hash = `sha256-${createHash('sha256').update(inline[1]).digest('base64')}`;
+  const headers = await readFile('public/_headers', 'utf8');
+  await writeFile('dist/_headers', headers.replaceAll('__THEME_SCRIPT_HASH__', () => hash));
 }
 
 const options = {

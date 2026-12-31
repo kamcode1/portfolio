@@ -1,5 +1,6 @@
 // Sanity-checks the built site in dist/: the page must be prerendered, every
 // local file it references must exist, and the structured data must be valid.
+import { createHash } from 'node:crypto';
 import { access, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -35,6 +36,16 @@ for (const ref of refs) {
 
 for (const [link] of html.matchAll(/<a\s[^>]*target="_blank"[^>]*>/g)) {
   expect(/rel="[^"]*noopener/.test(link), `new-tab link without rel="noopener": ${link.slice(0, 80)}`);
+}
+
+// The inline theme script must be the one the Content-Security-Policy allows.
+const headers = await readFile(path.join(dist, '_headers'), 'utf8');
+const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+expect(inline.length === 1, `expected exactly one inline script, found ${inline.length}`);
+expect(!headers.includes('__THEME_SCRIPT_HASH__'), 'the CSP hash placeholder was not replaced in _headers');
+if (inline.length === 1) {
+  const hash = `sha256-${createHash('sha256').update(inline[0][1]).digest('base64')}`;
+  expect(headers.includes(`'${hash}'`), 'the CSP in _headers does not allow the inline theme script');
 }
 
 const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
