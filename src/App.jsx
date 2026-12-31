@@ -310,7 +310,7 @@ export default function App() {
               <div>
                 <p className="tag">Cloud foundations</p>
                 <h3>AWS Certified Cloud Practitioner</h3>
-                <p className="issuer">Amazon Web Services · Issued October 2023 · Active until October 2029</p>
+                <p className="issuer">Amazon Web Services · Issued October 2023 · Renewed October 2026 · Active until October 2029</p>
                 <p>Foundational AWS knowledge: the core services and how they fit together when setting up AWS-based projects.</p>
                 <a className="link-arrow" href={AWS_CCP_CERT} target="_blank" rel="noopener noreferrer">Verify on Credly <Icon name="arrow" /><span className="sr-only"> (opens in a new tab)</span></a>
               </div>
